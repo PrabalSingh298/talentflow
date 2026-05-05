@@ -7,7 +7,6 @@ import jobHuntImg from "../../assets/job-hunt.svg";
 import careerProgressImg from "../../assets/career-progress.svg";
 
 import StatCard from "../../components/StatCard";
-import NavBar from "../../components/NavBar";
 import styles from "./Homepage.module.css";
 
 const images = [
@@ -31,8 +30,6 @@ function Homepage() {
 
     return (
         <div>
-            <NavBar />
-
             <div className={styles.hero}>
                 <div className={styles.heroText}>
                     <h1>Smart Hiring, Easy Hiring</h1>

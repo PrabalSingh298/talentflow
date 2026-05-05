@@ -1,6 +1,8 @@
 // src/store/jobsSlice.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
+const API_BASE = '/api/v1';
+
 // Load jobs from the mock API
 export const loadJobs = createAsyncThunk("jobs/load", async (filters = {}) => {
     const params = new URLSearchParams();
@@ -11,7 +13,7 @@ export const loadJobs = createAsyncThunk("jobs/load", async (filters = {}) => {
     if (filters.pageSize) params.append('pageSize', filters.pageSize);
     if (filters.sort) params.append('sort', filters.sort);
 
-    const url = `/api/jobs?${params.toString()}`;
+    const url = `${API_BASE}/jobs?${params.toString()}`;
     const response = await fetch(url);
     if (!response.ok) {
         throw new Error('Failed to load jobs');
@@ -21,7 +23,7 @@ export const loadJobs = createAsyncThunk("jobs/load", async (filters = {}) => {
 
 // Add job via the mock API
 export const addJob = createAsyncThunk('jobs/add', async (job) => {
-    const response = await fetch('/api/jobs', {
+    const response = await fetch(`${API_BASE}/jobs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(job),
@@ -34,7 +36,7 @@ export const addJob = createAsyncThunk('jobs/add', async (job) => {
 
 // Update job via the mock API
 export const updateJob = createAsyncThunk('jobs/update', async (job) => {
-    const response = await fetch(`/api/jobs/${job.id}`, {
+    const response = await fetch(`${API_BASE}/jobs/${job.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(job),
@@ -47,7 +49,7 @@ export const updateJob = createAsyncThunk('jobs/update', async (job) => {
 
 // Delete job via the mock API
 export const deleteJob = createAsyncThunk('jobs/delete', async (id) => {
-    const response = await fetch(`/api/jobs/${id}`, {
+    const response = await fetch(`${API_BASE}/jobs/${id}`, {
         method: 'DELETE',
     });
     if (!response.ok) {
@@ -60,7 +62,7 @@ export const deleteJob = createAsyncThunk('jobs/delete', async (id) => {
 export const reorderJob = createAsyncThunk(
     "jobs/reorder",
     async ({ id, fromOrder, toOrder }, { rejectWithValue }) => {
-        const response = await fetch(`/api/jobs/${id}/reorder`, {
+        const response = await fetch(`${API_BASE}/jobs/${id}/reorder`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fromOrder, toOrder }),
@@ -78,7 +80,7 @@ export const reorderJob = createAsyncThunk(
 export const loadJobById = createAsyncThunk(
     "jobs/loadById",
     async (id) => {
-        const response = await fetch(`/api/jobs/${id}`);
+        const response = await fetch(`${API_BASE}/jobs/${id}`);
         if (!response.ok) {
             throw new Error('Failed to load job');
         }
@@ -93,6 +95,7 @@ const jobsSlice = createSlice({
         currentJob: null, // New state property for the single job
         totalCount: 0,
         status: 'idle',
+        error: null,
         currentPage: 1,
         pageSize: 10,
         availableStatuses: ['active', 'archived', 'inactive'],
@@ -115,6 +118,7 @@ const jobsSlice = createSlice({
             // loadJobs
             .addCase(loadJobs.pending, (state) => {
                 state.status = 'loading';
+                state.error = null;
             })
             .addCase(loadJobs.fulfilled, (state, action) => {
                 state.status = 'succeeded';
@@ -122,6 +126,10 @@ const jobsSlice = createSlice({
                 state.totalCount = action.payload.totalCount;
                 state.currentPage = action.payload.page;
                 state.pageSize = action.payload.pageSize;
+            })
+            .addCase(loadJobs.rejected, (state, action) => {
+                state.status = 'failed';
+                state.error = action.error?.message || 'Failed to load jobs';
             })
 
             // addJob
@@ -149,11 +157,13 @@ const jobsSlice = createSlice({
             })
             .addCase(reorderJob.rejected, (state, action) => {
                 state.status = 'failed';
+                state.error = action.error?.message || 'Failed to reorder jobs';
             })
 
             // New: loadJobById
             .addCase(loadJobById.pending, (state) => {
                 state.status = 'loading';
+                state.error = null;
             })
             .addCase(loadJobById.fulfilled, (state, action) => {
                 state.status = 'succeeded';
@@ -161,6 +171,7 @@ const jobsSlice = createSlice({
             })
             .addCase(loadJobById.rejected, (state, action) => {
                 state.status = 'failed';
+                state.error = action.error?.message || 'Failed to load job';
                 state.currentJob = null;
             });
     },

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
-import { loadJobs, addJob, reorderJob, optimisticReorder } from '../../store/jobsSlice';
+import { loadJobs, reorderJob, optimisticReorder } from '../../store/jobsSlice';
 import JobListItem from '../../components/JobListItem';
 import JobFormModal from '../../components/JobFormModal';
 import JobsFilter from '../../components/JobsFilter';
@@ -13,7 +13,7 @@ import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 function JobsBoard() {
     const dispatch = useDispatch();
     const location = useLocation();
-    const { list: jobs, status, totalCount, pageSize } = useSelector((state) => state.jobs);
+    const { list: jobs, status, totalCount, pageSize, error } = useSelector((state) => state.jobs);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingJob, setEditingJob] = useState(null);
@@ -85,49 +85,59 @@ function JobsBoard() {
         }));
     };
 
-    if (status === 'loading') {
-        return <div>Loading jobs...</div>;
-    }
-
-    if (status === 'succeeded' && jobs.length === 0) {
-        return <div>No jobs found.</div>;
-    }
-
     return (
         <div>
             <h1>Jobs Board</h1>
             <button onClick={handleOpenCreateModal}>Create New Job</button>
             <JobsFilter />
 
-            <DragDropContext onDragEnd={onDragEnd}>
-                <Droppable droppableId="job-list">
-                    {(provided) => (
-                        <ul
-                            {...provided.droppableProps}
-                            ref={provided.innerRef}
-                        >
-                            {jobs.map((job, index) => (
-                                <Draggable key={job.id} draggableId={job.id} index={index}>
-                                    {(provided) => (
-                                        <li
-                                            ref={provided.innerRef}
-                                            {...provided.draggableProps}
-                                            {...provided.dragHandleProps}
-                                            style={{
-                                                ...provided.draggableProps.style,
-                                            }}
-                                        >
-                                            <JobListItem job={job} />
-                                            <button onClick={() => handleOpenEditModal(job)}>Edit</button>
-                                        </li>
-                                    )}
-                                </Draggable>
-                            ))}
-                            {provided.placeholder}
-                        </ul>
-                    )}
-                </Droppable>
-            </DragDropContext>
+            {status === 'loading' && <div>Loading jobs...</div>}
+
+            {status === 'failed' && (
+                <div>
+                    <p>Could not load jobs: {error || 'Unknown error'}</p>
+                    <button onClick={() => dispatch(loadJobs())}>Retry</button>
+                </div>
+            )}
+
+            {status === 'succeeded' && jobs.length === 0 && (
+                <div>
+                    <p>No jobs found.</p>
+                    <p>Create your first job to start building the pipeline.</p>
+                </div>
+            )}
+
+            {status === 'succeeded' && jobs.length > 0 && (
+                <DragDropContext onDragEnd={onDragEnd}>
+                    <Droppable droppableId="job-list">
+                        {(provided) => (
+                            <ul
+                                {...provided.droppableProps}
+                                ref={provided.innerRef}
+                            >
+                                {jobs.map((job, index) => (
+                                    <Draggable key={job.id} draggableId={job.id} index={index}>
+                                        {(provided) => (
+                                            <li
+                                                ref={provided.innerRef}
+                                                {...provided.draggableProps}
+                                                {...provided.dragHandleProps}
+                                                style={{
+                                                    ...provided.draggableProps.style,
+                                                }}
+                                            >
+                                                <JobListItem job={job} />
+                                                <button onClick={() => handleOpenEditModal(job)}>Edit</button>
+                                            </li>
+                                        )}
+                                    </Draggable>
+                                ))}
+                                {provided.placeholder}
+                            </ul>
+                        )}
+                    </Droppable>
+                </DragDropContext>
+            )}
 
             <PaginationControls totalCount={totalCount} pageSize={pageSize} />
 

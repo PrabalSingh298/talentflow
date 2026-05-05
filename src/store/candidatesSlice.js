@@ -1,12 +1,14 @@
 // src/store/candidatesSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
+const API_BASE = "/api/v1";
+
 export const loadCandidates = createAsyncThunk("candidates/load", async (filters = {}) => {
     const params = new URLSearchParams();
     if (filters.search) params.append('search', filters.search);
     if (filters.stage) params.append('stage', filters.stage);
 
-    const response = await fetch(`/api/candidates?${params.toString()}`);
+    const response = await fetch(`${API_BASE}/candidates?${params.toString()}`);
     if (!response.ok) {
         throw new Error('Failed to load candidates');
     }
@@ -14,7 +16,7 @@ export const loadCandidates = createAsyncThunk("candidates/load", async (filters
 });
 
 export const updateCandidateStage = createAsyncThunk("candidates/updateStage", async ({ id, stage }, { rejectWithValue }) => {
-    const response = await fetch(`/api/candidates/${id}`, {
+    const response = await fetch(`${API_BASE}/candidates/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stage }),
@@ -26,7 +28,7 @@ export const updateCandidateStage = createAsyncThunk("candidates/updateStage", a
 });
 
 export const loadCandidateById = createAsyncThunk("candidates/loadById", async (id) => {
-    const response = await fetch(`/api/candidates/${id}`);
+    const response = await fetch(`${API_BASE}/candidates/${id}`);
     if (!response.ok) {
         throw new Error('Failed to load candidate');
     }
@@ -36,7 +38,7 @@ export const loadCandidateById = createAsyncThunk("candidates/loadById", async (
 export const loadTimelineByCandidateId = createAsyncThunk(
     "candidates/loadTimeline",
     async (candidateId) => {
-        const response = await fetch(`/api/candidates/${candidateId}/timeline`);
+        const response = await fetch(`${API_BASE}/candidates/${candidateId}/timeline`);
         if (!response.ok) {
             throw new Error('Failed to load timeline');
         }
@@ -46,7 +48,7 @@ export const loadTimelineByCandidateId = createAsyncThunk(
 
 // New: Async thunk to create a new candidate
 export const createCandidate = createAsyncThunk("candidates/create", async (candidate) => {
-    const response = await fetch('/api/candidates', {
+    const response = await fetch(`${API_BASE}/candidates`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(candidate),
@@ -78,11 +80,11 @@ const candidatesSlice = createSlice({
             .addCase(updateCandidateStage.fulfilled, (state, action) => {
                 const index = state.list.findIndex(c => c.id === action.payload.id);
                 if (index !== -1) {
-                    state.list[index].stage = action.payload.stage;
-                    state.list[index].timeline.push({
-                        stage: action.payload.stage,
-                        timestamp: new Date().toISOString(),
-                    });
+                    state.list[index] = action.payload;
+                }
+                if (state.currentCandidate && state.currentCandidate.id === action.payload.id) {
+                    state.currentCandidate = action.payload;
+                    state.currentTimeline = action.payload.timeline || [];
                 }
             })
             .addCase(loadCandidateById.pending, (state) => {

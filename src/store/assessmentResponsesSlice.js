@@ -1,8 +1,10 @@
 // src/store/assessmentResponsesSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
+const API_BASE = "/api/v1";
+
 export const submitAssessmentResponse = createAsyncThunk("assessments/submitResponse", async ({ jobId, responseData }) => {
-    const response = await fetch(`/api/assessments/${jobId}/submit`, {
+    const response = await fetch(`${API_BASE}/assessments/${jobId}/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(responseData),

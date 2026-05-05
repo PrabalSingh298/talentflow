@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
-import { loadAssessment, saveNewAssessment, clearAssessment } from '../../store/assessmentsSlice';
+import { loadAssessment, saveAssessment, saveNewAssessment, clearAssessment } from '../../store/assessmentsSlice';
 import AssessmentPreview from './AssessmentPreview';
 import ShortTextQuestion from '../../components/ShortTextQuestion';
 import LongTextQuestion from '../../components/LongTextQuestion';
@@ -25,8 +25,6 @@ const AssessmentBuilder = () => {
     const status = useSelector(state => state.assessments.status);
 
     const [localAssessment, setLocalAssessment] = useState(null);
-    const [linkedJobId, setLinkedJobId] = useState(jobIdFromUrl || null);
-
     useEffect(() => {
         if (jobIdFromUrl) {
             dispatch(loadAssessment(jobIdFromUrl));
@@ -102,7 +100,11 @@ const AssessmentBuilder = () => {
             alert('A job ID is required to save an assessment.');
             return;
         }
-        dispatch(saveNewAssessment(localAssessment));
+        if (jobIdFromUrl) {
+            dispatch(saveAssessment(localAssessment));
+        } else {
+            dispatch(saveNewAssessment(localAssessment));
+        }
         alert('Assessment saved!');
     };
 

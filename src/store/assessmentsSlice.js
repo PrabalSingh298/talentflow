@@ -1,13 +1,18 @@
 // src/store/assessmentsSlice.js
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import { db } from "../db";
+
+const API_BASE = "/api/v1";
 
 export const loadAssessments = createAsyncThunk("assessments/loadAll", async () => {
-    return await db.assessments.toArray();
+    const response = await fetch(`${API_BASE}/assessments`);
+    if (!response.ok) {
+        throw new Error("Failed to load assessments");
+    }
+    return response.json();
 });
 
 export const loadAssessment = createAsyncThunk("assessments/load", async (jobId) => {
-    const response = await fetch(`/api/assessments/${jobId}`);
+    const response = await fetch(`${API_BASE}/assessments/${jobId}`);
     if (!response.ok) {
         throw new Error('Failed to load assessment');
     }
@@ -16,7 +21,7 @@ export const loadAssessment = createAsyncThunk("assessments/load", async (jobId)
 
 // New: Thunk to save a NEW assessment (POST)
 export const saveNewAssessment = createAsyncThunk("assessments/saveNew", async (assessment) => {
-    const response = await fetch(`/api/assessments`, {
+    const response = await fetch(`${API_BASE}/assessments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(assessment),
@@ -28,7 +33,7 @@ export const saveNewAssessment = createAsyncThunk("assessments/saveNew", async (
 });
 
 export const saveAssessment = createAsyncThunk("assessments/save", async (assessment) => {
-    const response = await fetch(`/api/assessments/${assessment.jobId}`, {
+    const response = await fetch(`${API_BASE}/assessments/${assessment.jobId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(assessment),
@@ -45,6 +50,7 @@ const assessmentsSlice = createSlice({
         list: [],
         current: null,
         status: "idle",
+        error: null,
     },
     reducers: {
         clearAssessment: (state) => {
@@ -56,26 +62,46 @@ const assessmentsSlice = createSlice({
         builder
             .addCase(loadAssessments.pending, (state) => {
                 state.status = "loading";
+                state.error = null;
             })
             .addCase(loadAssessments.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.list = action.payload;
             })
+            .addCase(loadAssessments.rejected, (state, action) => {
+                state.status = "failed";
+                state.error = action.error?.message || "Failed to load assessments";
+                state.list = [];
+            })
             .addCase(loadAssessment.pending, (state) => {
                 state.status = "loading";
+                state.error = null;
             })
             .addCase(loadAssessment.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.current = action.payload;
+            })
+            .addCase(loadAssessment.rejected, (state, action) => {
+                state.status = "failed";
+                state.error = action.error?.message || "Failed to load assessment";
+                state.current = null;
             })
             // New: Handle saving a new assessment
             .addCase(saveNewAssessment.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.current = action.payload;
             })
+            .addCase(saveNewAssessment.rejected, (state, action) => {
+                state.status = "failed";
+                state.error = action.error?.message || "Failed to save assessment";
+            })
             .addCase(saveAssessment.fulfilled, (state, action) => {
                 state.status = "succeeded";
                 state.current = action.payload;
+            })
+            .addCase(saveAssessment.rejected, (state, action) => {
+                state.status = "failed";
+                state.error = action.error?.message || "Failed to save assessment";
             });
     },
 });
